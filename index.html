@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>ClashIQ - Pro Coach</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#f8fafc;font-family:Arial,sans-serif;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{color:#60a5fa;margin:8px 0}
+.sub{color:#94a3b8;font-size:13px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:15px;margin:14px 0}
+h3{margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#0f172a;padding:14px;border-radius:10px}
+.stat strong{display:block;font-size:26px;margin-top:7px}
+input,select,button{width:100%;padding:12px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:white;font-size:15px;margin:6px 0}
+button{background:#2563eb;border:0;font-weight:bold}
+button.secondary{background:#334155}
+button.danger{background:#991b1b}
+#history{padding-left:20px;color:#cbd5e1}
+#history li{margin:8px 0}
+#preview{width:100%;border-radius:10px;display:none;margin-top:10px}
+#advice{line-height:1.6;color:#dbeafe}
+footer{text-align:center;color:#64748b;font-size:12px;margin:25px 0}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>⚔️ ClashIQ</h1>
+<div class="sub">PRO BATTLE COACH</div>
+</div>
+<div>🏆 V1.0</div>
+</header>
+
+<div class="card">
+<h3>Battle Intelligence</h3>
+<div class="grid">
+<div class="stat">Opponent elixir estimate
+<strong id="elixir">5</strong>
+<small>Manual estimate / 10</small>
+</div>
+<div class="stat">Opponent cards played
+<strong id="count">0</strong>
+<small>Tracked this match</small>
+</div>
+</div>
+<label>Update opponent elixir estimate</label>
+<input type="range" min="0" max="10" value="5" id="elixirRange">
+</div>
+
+<div class="card">
+<h3>Opponent Card Tracker</h3>
+<input id="cardName" placeholder="Enter card name (e.g. Hog Rider)">
+<button onclick="addCard()">+ Record opponent card</button>
+<p class="sub">Record each card immediately after your opponent plays it.</p>
+<ul id="history"></ul>
+<button class="secondary" onclick="resetMatch()">Reset match</button>
+</div>
+
+<div class="card">
+<h3>Card Cycle Intelligence</h3>
+<p class="sub">Enter a card to check how many other opponent cards must be played before it returns.</p>
+<input id="cycleName" placeholder="Card name to track">
+<button onclick="checkCycle()">Check card cycle</button>
+<p id="cycleResult">No card selected.</p>
+</div>
+
+<div class="card">
+<h3>AI Tactical Coach</h3>
+<label>Describe the current situation</label>
+<input id="situation" placeholder="e.g. Opponent played Mega Knight">
+<label>Your available elixir</label>
+<input type="number" id="myElixir" min="0" max="10" value="5">
+<button onclick="getAdvice()">Analyze situation</button>
+<p id="advice">Your battle recommendations will appear here.</p>
+</div>
+
+<div class="card">
+<h3>Battle Screenshot</h3>
+<input type="file" id="imageUpload" accept="image/*">
+<img id="preview" alt="Battle screenshot preview">
+<p class="sub">Screenshot preview only. Automatic card recognition is not enabled yet.</p>
+</div>
+
+<footer>ClashIQ • Strategy assistant • Independent fan project</footer>
+
+<script>
+let played = [];
+
+const elixirRange = document.getElementById("elixirRange");
+elixirRange.addEventListener("input", () => {
+ document.getElementById("elixir").textContent = elixirRange.value;
+});
+
+function addCard(){
+ const input = document.getElementById("cardName");
+ const name = input.value.trim();
+ if(!name) return alert("Enter a card name first.");
+
+ played.push(name);
+ input.value = "";
+ updateHistory();
+}
+
+function updateHistory(){
+ document.getElementById("count").textContent = played.length;
+ const list = document.getElementById("history");
+ list.innerHTML = "";
+
+ played.forEach((card,index)=>{
+  const li = document.createElement("li");
+  li.textContent = (index+1)+". "+card;
+  list.appendChild(li);
+ });
+}
+
+function checkCycle(){
+ const name = document.getElementById("cycleName").value.trim().toLowerCase();
+ const result = document.getElementById("cycleResult");
+
+ if(!name){
+  result.textContent = "Enter a card name.";
+  return;
+ }
+
+ let last = -1;
+ for(let i=0;i<played.length;i++){
+  if(played[i].toLowerCase()===name) last=i;
+ }
+
+ if(last===-1){
+  result.textContent = "This card has not been recorded yet. Its cycle is unknown.";
+  return;
+ }
+
+ const remaining = Math.max(0,4-(played.length-1-last));
+
+ result.textContent = remaining===0
+ ? name+" may be back in the opponent's available rotation."
+ : name+" needs "+remaining+" more card play(s) before returning.";
+}
+
+function getAdvice(){
+ const situation = document.getElementById("situation").value.trim();
+ const mine = Number(document.getElementById("myElixir").value);
+ const enemy = Number(elixirRange.value);
+ const output = document.getElementById("advice");
+
+ if(mine<0 || mine>10 || !Number.isFinite(mine)){
+  output.textContent = "Enter a valid elixir value from 0 to 10.";
+  return;
+ }
+
+ let advice = "";
+
+ if(enemy<=3 && mine>=5){
+  advice = "Potential pressure opportunity. Consider a low-risk attack, but keep enough elixir to defend.";
+ }else if(enemy>=7){
+  advice = "Opponent may have enough elixir for a strong push. Save defensive counters and avoid overspending.";
+ }else if(mine<=3){
+  advice = "Conserve elixir. Avoid committing to an expensive attack until you recover.";
+ }else{
+  advice = "Maintain a balanced elixir reserve. Identify the opponent's win condition and prepare its counter.";
+ }
+
+ output.textContent = advice+
+ (situation ? " Situation noted: "+situation : "")+
+ " These are basic heuristic suggestions, not live AI predictions.";
+}
+
+function resetMatch(){
+ if(!confirm("Reset all tracked match data?")) return;
+ played=[];
+ updateHistory();
+ document.getElementById("cycleResult").textContent="No card selected.";
+ document.getElementById("advice").textContent="Your battle recommendations will appear here.";
+}
+
+document.getElementById("imageUpload").addEventListener("change",function(){
+ const file=this.files[0];
+ if(!file) return;
+ const reader=new FileReader();
+ reader.onload=e=>{
+  const img=document.getElementById("preview");
+  img.src=e.target.result;
+  img.style.display="block";
+ };
+ reader.readAsDataURL(file);
+});
+</script>
+</body>
+</html>
